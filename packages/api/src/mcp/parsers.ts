@@ -92,6 +92,8 @@ function parseAsString(result: t.MCPToolCallResponse): string {
 export function formatToolContent(
   result: t.MCPToolCallResponse,
   provider: t.Provider,
+  toolUiMeta?: t.McpUiToolMeta,
+  serverName?: string,
 ): t.FormattedContentResult {
   if (!RECOGNIZED_PROVIDERS.has(provider)) {
     return [parseAsString(result), undefined];
@@ -205,10 +207,23 @@ UI Resource Markers Available:
   }
 
   if (uiResources.length) {
-    artifacts = {
-      ...artifacts,
-      [Tools.ui_resources]: { data: uiResources },
-    };
+    if (toolUiMeta?.resourceUri) {
+      artifacts = {
+        ...artifacts,
+        [Tools.mcp_app]: {
+          data: uiResources,
+          resourceUri: toolUiMeta.resourceUri,
+          serverName: serverName ?? '',
+          csp: toolUiMeta.csp,
+          permissions: toolUiMeta.permissions,
+        },
+      };
+    } else {
+      artifacts = {
+        ...artifacts,
+        [Tools.ui_resources]: { data: uiResources },
+      };
+    }
   }
 
   if (CONTENT_ARRAY_PROVIDERS.has(provider)) {

@@ -599,6 +599,13 @@ export type TAttachmentMetadata = {
   toolCallId: string;
   [Tools.memory]?: MemoryArtifact;
   [Tools.ui_resources]?: UIResource[];
+  [Tools.mcp_app]?: {
+    data: UIResource[];
+    resourceUri: string;
+    serverName: string;
+    csp?: Record<string, unknown>;
+    permissions?: Record<string, unknown>;
+  };
   [Tools.web_search]?: SearchResultData;
   [Tools.file_search]?: SearchResultData;
 };

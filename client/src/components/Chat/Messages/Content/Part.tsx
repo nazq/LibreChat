@@ -9,6 +9,7 @@ import {
 import { memo } from 'react';
 import type { TMessageContentParts, TAttachment } from 'librechat-data-provider';
 import { OpenAIImageGen, EmptyText, Reasoning, ExecuteCode, AgentUpdate, Text } from './Parts';
+import MCPAppInline from '~/components/MCPApps/MCPAppInline';
 import { ErrorMessage } from './MessageContent';
 import RetrievalCall from './RetrievalCall';
 import AgentHandoff from './AgentHandoff';
@@ -136,6 +137,15 @@ const Part = memo(
           />
         );
       } else if (isToolCall) {
+        const mcpAppAttachment = attachments?.find((a) => a.type === Tools.mcp_app);
+        if (mcpAppAttachment) {
+          return (
+            <MCPAppInline
+              attachment={mcpAppAttachment}
+              toolOutput={toolCall.output ?? undefined}
+            />
+          );
+        }
         return (
           <ToolCall
             args={toolCall.args ?? ''}

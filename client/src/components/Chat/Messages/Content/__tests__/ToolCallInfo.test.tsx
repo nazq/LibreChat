@@ -7,6 +7,8 @@ import UIResourceCarousel from '~/components/Chat/Messages/Content/UIResourceCar
 import ToolCallInfo from '~/components/Chat/Messages/Content/ToolCallInfo';
 
 // Mock the dependencies
+const mockAsk = jest.fn();
+
 jest.mock('~/hooks', () => ({
   useLocalize: () => (key: string, values?: any) => {
     const translations: Record<string, string> = {
@@ -19,6 +21,14 @@ jest.mock('~/hooks', () => ({
     };
     return translations[key] || key;
   },
+}));
+
+jest.mock('~/Providers', () => ({
+  useMessagesOperations: () => ({ ask: mockAsk }),
+}));
+
+jest.mock('~/utils', () => ({
+  handleUIAction: jest.fn(),
 }));
 
 jest.mock('@mcp-ui/client', () => ({
@@ -244,8 +254,8 @@ describe('ToolCallInfo', () => {
       );
     });
 
-    it('should console.log when UIAction is triggered', async () => {
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
+    it('should call handleUIAction when UIAction is triggered', async () => {
+      const { handleUIAction } = require('~/utils');
 
       const attachments: TAttachment[] = [
         {
@@ -270,9 +280,7 @@ describe('ToolCallInfo', () => {
         await onUIAction(testResult as any);
       }
 
-      expect(consoleSpy).toHaveBeenCalledWith('Action:', testResult);
-
-      consoleSpy.mockRestore();
+      expect(handleUIAction).toHaveBeenCalledWith(testResult, mockAsk);
     });
   });
 

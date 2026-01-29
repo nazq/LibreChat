@@ -426,7 +426,7 @@ function createToolInstance({
   streamId = null,
 }) {
   /** @type {LCTool} */
-  const { description, parameters } = toolDefinition;
+  const { description, parameters, ui: toolUiMeta } = toolDefinition;
   const isGoogle = _provider === Providers.VERTEXAI || _provider === Providers.GOOGLE;
   let schema = convertWithResolvedRefs(parameters, {
     allowEmptyObject: !isGoogle,
@@ -487,6 +487,7 @@ function createToolInstance({
         toolName,
         provider,
         toolArguments,
+        toolUiMeta,
         options: {
           signal: derivedSignal,
         },
