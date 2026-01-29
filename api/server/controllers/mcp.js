@@ -305,6 +305,85 @@ const deleteMCPServerController = async (req, res) => {
   }
 };
 
+/**
+ * Fetch an MCP App UI resource (HTML) from an MCP server.
+ * @route POST /api/mcp/resources/read
+ */
+const readMCPResource = async (req, res) => {
+  try {
+    const { serverName, resourceUri } = req.body;
+
+    if (!resourceUri?.startsWith('ui://')) {
+      return res.status(400).json({ message: 'Only ui:// resources are supported' });
+    }
+
+    if (!serverName) {
+      return res.status(400).json({ message: 'serverName is required' });
+    }
+
+    const mcpManager = getMCPManager();
+    const connection = await mcpManager.getConnection({
+      serverName,
+      user: req.user,
+    });
+
+    if (!(await connection.isConnected())) {
+      return res.status(404).json({ message: `Server ${serverName} not connected` });
+    }
+
+    const result = await connection.client.readResource({ uri: resourceUri });
+    const content = result.contents?.[0];
+    if (!content) {
+      return res.status(404).json({ message: 'Resource not found' });
+    }
+
+    res.status(200).json({
+      uri: content.uri,
+      mimeType: content.mimeType,
+      text: content.text,
+      blob: content.blob,
+    });
+  } catch (error) {
+    logger.error('[readMCPResource]', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Execute a tool call initiated by an MCP App iframe.
+ * @route POST /api/mcp/app-tool-call
+ */
+const appToolCall = async (req, res) => {
+  try {
+    const { serverName, toolName, arguments: toolArgs } = req.body;
+
+    if (!serverName || !toolName) {
+      return res.status(400).json({ message: 'serverName and toolName are required' });
+    }
+
+    const mcpManager = getMCPManager();
+    const connection = await mcpManager.getConnection({
+      serverName,
+      user: req.user,
+    });
+
+    if (!(await connection.isConnected())) {
+      return res.status(404).json({ message: `Server ${serverName} not connected` });
+    }
+
+    const result = await connection.client.callTool(
+      { name: toolName, arguments: toolArgs || {} },
+      undefined,
+      { timeout: connection.timeout },
+    );
+
+    res.status(200).json(result);
+  } catch (error) {
+    logger.error('[appToolCall]', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   getMCPTools,
   getMCPServersList,
@@ -312,4 +391,6 @@ module.exports = {
   getMCPServerById,
   updateMCPServerController,
   deleteMCPServerController,
+  readMCPResource,
+  appToolCall,
 };

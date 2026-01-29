@@ -37,6 +37,8 @@ const {
   getMCPServersList,
   updateMCPServerController,
   deleteMCPServerController,
+  readMCPResource,
+  appToolCall,
 } = require('~/server/controllers/mcp');
 
 const router = Router();
@@ -585,6 +587,22 @@ router.get('/:serverName/auth-values', requireJwtAuth, async (req, res) => {
     );
     res.status(500).json({ error: 'Failed to check auth value flags' });
   }
+});
+
+/**
+ * Read an MCP App UI resource (HTML) from an MCP server.
+ * @route POST /api/mcp/resources/read
+ */
+router.post('/resources/read', requireJwtAuth, checkMCPUsePermissions, async (req, res) => {
+  return readMCPResource(req, res);
+});
+
+/**
+ * Execute a tool call initiated by an MCP App iframe.
+ * @route POST /api/mcp/app-tool-call
+ */
+router.post('/app-tool-call', requireJwtAuth, checkMCPUsePermissions, async (req, res) => {
+  return appToolCall(req, res);
 });
 
 async function getOAuthHeaders(serverName, userId) {
