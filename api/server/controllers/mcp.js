@@ -147,11 +147,15 @@ const getMCPTools = async (req, res) => {
             }
 
             const toolName = toolKey.split(Constants.mcp_delimiter)[0];
-            server.tools.push({
+            const toolEntry = {
               name: toolName,
               pluginKey: toolKey,
               description: toolData.function.description || '',
-            });
+            };
+            if (toolData.function.ui?.resourceUri) {
+              toolEntry.ui = toolData.function.ui;
+            }
+            server.tools.push(toolEntry);
           }
         }
 

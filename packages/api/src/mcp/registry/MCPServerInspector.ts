@@ -125,13 +125,23 @@ export class MCPServerInspector {
     const toolFunctions: t.LCAvailableTools = {};
     tools.forEach((tool) => {
       const name = `${tool.name}${Constants.mcp_delimiter}${serverName}`;
+      const lcTool: t.LCTool = {
+        name,
+        description: tool.description,
+        parameters: tool.inputSchema as JsonSchemaType,
+      };
+
+      // Preserve MCP Apps UI metadata from tool description
+      const uiMeta = (tool as Record<string, unknown>)._meta as
+        | { ui?: t.McpUiToolMeta }
+        | undefined;
+      if (uiMeta?.ui?.resourceUri) {
+        lcTool.ui = uiMeta.ui;
+      }
+
       toolFunctions[name] = {
         type: 'function',
-        ['function']: {
-          name,
-          description: tool.description,
-          parameters: tool.inputSchema as JsonSchemaType,
-        },
+        ['function']: lcTool,
       };
     });
 

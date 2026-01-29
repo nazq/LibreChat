@@ -42,10 +42,23 @@ export interface MCPResource {
   description?: string;
   mimeType?: string;
 }
+export interface McpUiToolMeta {
+  resourceUri: string;
+  csp?: {
+    connectDomains?: string[];
+    resourceDomains?: string[];
+    frameDomains?: string[];
+    baseUriDomains?: string[];
+  };
+  permissions?: Record<string, Record<string, unknown>>;
+  visibility?: Array<'model' | 'app'>;
+}
+
 export interface LCTool {
   name: string;
   description?: string;
   parameters: JsonSchemaType;
+  ui?: McpUiToolMeta;
 }
 
 export interface LCFunctionTool {
@@ -130,6 +143,13 @@ export type Artifacts =
       content?: FormattedContent[];
       [Tools.ui_resources]?: {
         data: UIResource[];
+      };
+      [Tools.mcp_app]?: {
+        data: UIResource[];
+        resourceUri: string;
+        serverName: string;
+        csp?: McpUiToolMeta['csp'];
+        permissions?: McpUiToolMeta['permissions'];
       };
       [Tools.file_search]?: {
         sources: FileSearchSource[];
