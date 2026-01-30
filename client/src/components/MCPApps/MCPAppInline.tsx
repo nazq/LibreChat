@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { request, Tools } from 'librechat-data-provider';
-import MCPAppContainer from './MCPAppContainer';
+import MCPAppChrome from './MCPAppChrome';
 import type { TAttachment } from 'librechat-data-provider';
 
 interface MCPAppInlineProps {
@@ -93,7 +93,7 @@ export default function MCPAppInline({ attachment, toolOutput }: MCPAppInlinePro
   }
 
   return (
-    <MCPAppContainer
+    <MCPAppChrome
       resourceHtml={html}
       resourceUri={resourceUri}
       serverName={serverName}

@@ -11,6 +11,8 @@ interface MCPAppContainerProps {
   resourceUri: string;
   serverName: string;
   toolResult?: unknown;
+  /** Override height (e.g. '100%' for expanded/detached modes). */
+  heightOverride?: string;
 }
 
 export default function MCPAppContainer({
@@ -18,6 +20,7 @@ export default function MCPAppContainer({
   resourceUri,
   serverName,
   toolResult,
+  heightOverride,
 }: MCPAppContainerProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const bridgeRef = useRef<MCPAppBridge | null>(null);
@@ -108,7 +111,7 @@ export default function MCPAppContainer({
   }
 
   return (
-    <div className="relative my-2 w-full overflow-hidden rounded-lg border border-border-medium">
+    <div className="relative w-full overflow-hidden">
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-primary">
           <div className="text-sm text-text-secondary">Loading MCP App...</div>
@@ -118,7 +121,7 @@ export default function MCPAppContainer({
         ref={iframeRef}
         srcDoc={resourceHtml}
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-        style={{ width: '100%', height: `${height}px`, border: 'none' }}
+        style={{ width: '100%', height: heightOverride ?? `${height}px`, border: 'none' }}
         title={`MCP App: ${serverName}`}
       />
     </div>
