@@ -206,24 +206,28 @@ UI Resource Markers Available:
     artifacts = { content: imageUrls };
   }
 
-  if (uiResources.length) {
-    if (toolUiMeta?.resourceUri) {
-      artifacts = {
-        ...artifacts,
-        [Tools.mcp_app]: {
-          data: uiResources,
-          resourceUri: toolUiMeta.resourceUri,
-          serverName: serverName ?? '',
-          csp: toolUiMeta.csp,
-          permissions: toolUiMeta.permissions,
-        },
-      };
-    } else {
-      artifacts = {
-        ...artifacts,
-        [Tools.ui_resources]: { data: uiResources },
-      };
-    }
+  if (toolUiMeta?.resourceUri) {
+    // MCP Apps path: tool declared UI via _meta.ui.resourceUri.
+    // Create mcp_app artifact so MCPAppInline renders the app iframe.
+    // The HTML is fetched separately via POST /api/mcp/resources/read —
+    // the tool result may contain only text (no ui:// resource items).
+    artifacts = {
+      ...artifacts,
+      [Tools.mcp_app]: {
+        data: uiResources,
+        resourceUri: toolUiMeta.resourceUri,
+        serverName: serverName ?? '',
+        csp: toolUiMeta.csp,
+        permissions: toolUiMeta.permissions,
+      },
+    };
+  } else if (uiResources.length) {
+    // MCP-UI path: tool returned ui:// resources in the result
+    // but did not declare _meta.ui.resourceUri on the tool description.
+    artifacts = {
+      ...artifacts,
+      [Tools.ui_resources]: { data: uiResources },
+    };
   }
 
   if (CONTENT_ARRAY_PROVIDERS.has(provider)) {

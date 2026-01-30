@@ -331,6 +331,137 @@ describe('formatToolContent', () => {
     });
   });
 
+  describe('MCP Apps (toolUiMeta) handling', () => {
+    it('should create mcp_app artifact when toolUiMeta.resourceUri is set with ui:// resources', () => {
+      const result: t.MCPToolCallResponse = {
+        content: [
+          {
+            type: 'resource',
+            resource: {
+              uri: 'ui://button',
+              mimeType: 'application/json',
+              text: '{"label": "Click"}',
+            },
+          },
+        ],
+      };
+
+      const toolUiMeta = { resourceUri: 'ui://button/app.html' };
+      const [content, artifacts] = formatToolContent(result, 'anthropic', toolUiMeta, 'test-server');
+
+      expect(artifacts?.mcp_app).toBeTruthy();
+      expect(artifacts?.mcp_app).toMatchObject({
+        resourceUri: 'ui://button/app.html',
+        serverName: 'test-server',
+      });
+      expect(artifacts?.mcp_app?.data).toHaveLength(1);
+      expect(artifacts?.mcp_app?.data[0]).toMatchObject({
+        uri: 'ui://button',
+        resourceId: expect.any(String),
+      });
+      // Should NOT also produce ui_resources
+      expect(artifacts?.ui_resources).toBeUndefined();
+      // Text should include marker instructions
+      expect(Array.isArray(content)).toBe(true);
+      if (Array.isArray(content)) {
+        expect(content[0].text).toContain('UI Resource Marker');
+      }
+    });
+
+    it('should create mcp_app artifact when toolUiMeta.resourceUri is set even with text-only result', () => {
+      const result: t.MCPToolCallResponse = {
+        content: [{ type: 'text', text: 'Button UI ready. Click to test.' }],
+      };
+
+      const toolUiMeta = { resourceUri: 'ui://button/app.html' };
+      const [content, artifacts] = formatToolContent(result, 'anthropic', toolUiMeta, 'test-server');
+
+      expect(artifacts?.mcp_app).toBeTruthy();
+      expect(artifacts?.mcp_app).toMatchObject({
+        resourceUri: 'ui://button/app.html',
+        serverName: 'test-server',
+        data: [],
+      });
+      // Should NOT produce ui_resources
+      expect(artifacts?.ui_resources).toBeUndefined();
+      // Content should still contain the text
+      expect(Array.isArray(content)).toBe(true);
+      if (Array.isArray(content)) {
+        expect(content[0]).toMatchObject({ type: 'text', text: 'Button UI ready. Click to test.' });
+      }
+    });
+
+    it('should create mcp_app artifact with csp and permissions from toolUiMeta', () => {
+      const result: t.MCPToolCallResponse = {
+        content: [{ type: 'text', text: 'App ready' }],
+      };
+
+      const toolUiMeta = {
+        resourceUri: 'ui://form/app.html',
+        csp: { connectDomains: ['api.example.com'] },
+        permissions: { camera: {} },
+      };
+      const [, artifacts] = formatToolContent(result, 'openai', toolUiMeta, 'my-server');
+
+      expect(artifacts?.mcp_app).toMatchObject({
+        resourceUri: 'ui://form/app.html',
+        serverName: 'my-server',
+        csp: { connectDomains: ['api.example.com'] },
+        permissions: { camera: {} },
+        data: [],
+      });
+    });
+
+    it('should fall back to ui_resources when toolUiMeta is not provided but ui:// resources exist', () => {
+      const result: t.MCPToolCallResponse = {
+        content: [
+          {
+            type: 'resource',
+            resource: {
+              uri: 'ui://legacy-widget',
+              mimeType: 'application/json',
+              text: '{}',
+            },
+          },
+        ],
+      };
+
+      // No toolUiMeta — legacy MCP-UI path
+      const [, artifacts] = formatToolContent(result, 'anthropic');
+
+      expect(artifacts?.ui_resources).toBeTruthy();
+      expect(artifacts?.ui_resources?.data).toHaveLength(1);
+      expect(artifacts?.ui_resources?.data[0]).toMatchObject({
+        uri: 'ui://legacy-widget',
+        resourceId: expect.any(String),
+      });
+      // Should NOT produce mcp_app
+      expect(artifacts?.mcp_app).toBeUndefined();
+    });
+
+    it('should not create any UI artifact when no toolUiMeta and no ui:// resources', () => {
+      const result: t.MCPToolCallResponse = {
+        content: [{ type: 'text', text: 'Plain tool output' }],
+      };
+
+      const [, artifacts] = formatToolContent(result, 'anthropic');
+
+      expect(artifacts).toBeUndefined();
+    });
+
+    it('should use empty string for serverName when not provided with toolUiMeta', () => {
+      const result: t.MCPToolCallResponse = {
+        content: [{ type: 'text', text: 'Output' }],
+      };
+
+      const toolUiMeta = { resourceUri: 'ui://app/main.html' };
+      // No serverName argument
+      const [, artifacts] = formatToolContent(result, 'openai', toolUiMeta);
+
+      expect(artifacts?.mcp_app?.serverName).toBe('');
+    });
+  });
+
   describe('unknown content types', () => {
     it('should stringify unknown content types', () => {
       const result: t.MCPToolCallResponse = {
